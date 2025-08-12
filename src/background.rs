@@ -4,14 +4,14 @@ use sdl2::render::Canvas;
 use sdl2::video::Window;
 pub struct Scene {
     pub window_width: i32,
-    pub window_higth: i32,
+    pub window_height: i32,
 }
 
 impl Scene {
-    pub fn new(window_width: i32, window_higth: i32) -> Self {
+    pub fn new(window_width: i32, window_height: i32) -> Self {
         Scene {
             window_width,
-            window_higth,
+            window_height,
         }
     }
     pub fn draw(&self, canvas: &mut Canvas<Window>) {
@@ -19,13 +19,13 @@ impl Scene {
         canvas
             .draw_line(
                 Point::new(self.window_width / 2, 0),
-                Point::new(self.window_width / 2, self.window_higth),
+                Point::new(self.window_width / 2, self.window_height)
             )
             .unwrap();
         canvas
             .draw_line(
-                Point::new(0, self.window_higth / 2),
-                Point::new(self.window_width, self.window_higth / 2),
+                Point::new(0, self.window_height / 2),
+                Point::new(self.window_width, self.window_height / 2)
             )
             .unwrap();
 
@@ -33,26 +33,26 @@ impl Scene {
         canvas
             .draw_line(
                 Point::new(self.window_width / 2 + 60, 0),
-                Point::new(self.window_width / 2 + 60, self.window_higth),
+                Point::new(self.window_width / 2 + 60, self.window_height)
             )
             .unwrap();
         canvas
             .draw_line(
                 Point::new(self.window_width / 2 - 60, 0),
-                Point::new(self.window_width / 2 - 60, self.window_higth),
+                Point::new(self.window_width / 2 - 60, self.window_height)
             )
             .unwrap();
 
         canvas
             .draw_line(
-                Point::new(0, self.window_higth / 2 + 60),
-                Point::new(self.window_width, self.window_higth / 2 + 60),
+                Point::new(0, self.window_height / 2 + 60),
+                Point::new(self.window_width, self.window_height / 2 + 60)
             )
             .unwrap();
         canvas
             .draw_line(
-                Point::new(0, self.window_higth / 2 - 60),
-                Point::new(self.window_width, self.window_higth / 2 - 60),
+                Point::new(0, self.window_height / 2 - 60),
+                Point::new(self.window_width, self.window_height / 2 - 60)
             )
             .unwrap();
     }
