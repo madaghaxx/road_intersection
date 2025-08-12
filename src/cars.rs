@@ -2,14 +2,14 @@ use sdl2::render::Canvas;
 use sdl2::pixels::Color;
 use sdl2::video::Window;
 use sdl2::rect::Rect;
-#[derive(Debug)]
+#[derive(Clone)]
 pub enum Direction {
     UP,
     LEFT,
     RIGHT,
     DOWN,
 }
-#[derive(Debug)]
+#[derive(Clone)]
 pub enum Distination {
     LEFT,
     RIGHT,
@@ -20,7 +20,7 @@ pub enum Cocar {
     BLUE,
     YELLOW,
 }
-#[derive(Debug)]
+#[derive(Clone)]
 pub struct Cars {
     pub position: (i32, i32),
     pub direction: Direction,

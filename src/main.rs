@@ -22,11 +22,12 @@ pub fn main() {
 
     let mut canvas = window.into_canvas().build().unwrap();
 
-    canvas.set_draw_color(Color::RGB(0, 0, 0));
+    // canvas.set_draw_color(Color::RGB(0, 0, 0));
     canvas.present();
-    canvas.set_draw_color(Color::RGB(255, 255, 255));
+    // canvas.set_draw_color(Color::RGB(255, 255, 255));
 
     let mut event_pump = sdl_context.event_pump().unwrap();
+    let mut cars: Vec<Cars> = vec![];
     'running: loop {
         for event in event_pump.poll_iter() {
             match event {
@@ -34,39 +35,50 @@ pub fn main() {
                     break 'running;
                 }
                 Event::KeyDown { keycode: Some(Keycode::UP), repeat: false, .. } => {
+                    let dis = get_dis();
                     let up_car = Cars::new(
                         (bg.window_width / 2, bg.window_height - 60),
                         Direction::UP,
-                        get_dis()
+                        dis
                     );
-                    up_car.car_draw(&mut canvas, get_dis().colorize());
+                    cars.push(up_car);
+                    // up_car.car_draw(&mut canvas, get_dis().colorize());
                 }
                 Event::KeyDown { keycode: Some(Keycode::DOWN), repeat: false, .. } => {
-                    let up_car = Cars::new(
-                        (bg.window_width / 2 - 60, 0),
-                        Direction::DOWN,
-                        get_dis()
-                    );
-                    up_car.car_draw(&mut canvas, get_dis().colorize());
+                    let dis = get_dis();
+                    let up_car = Cars::new((bg.window_width / 2 - 60, 0), Direction::DOWN, dis);
+                    // up_car.car_draw(&mut canvas, get_dis().colorize());
+                    cars.push(up_car);
                 }
                 Event::KeyDown { keycode: Some(Keycode::RIGHT), repeat: false, .. } => {
+                    let dis = get_dis();
                     let up_car = Cars::new((0, bg.window_height / 2), Direction::RIGHT, get_dis());
-                    up_car.car_draw(&mut canvas, get_dis().colorize());
+                    // up_car.car_draw(&mut canvas, get_dis().colorize());
+                    cars.push(up_car);
                 }
                 Event::KeyDown { keycode: Some(Keycode::LEFT), repeat: false, .. } => {
+                    let dis = get_dis();
                     let up_car = Cars::new(
                         (bg.window_width - 60, bg.window_height / 2 - 60),
                         Direction::LEFT,
-                        get_dis()
+                        dis
                     );
-                    up_car.car_draw(&mut canvas, get_dis().colorize());
+                    // up_car.car_draw(&mut canvas, get_dis().colorize());
+                    cars.push(up_car);
                 }
 
                 _ => {}
             }
         }
+        canvas.clear();
         bg.draw(&mut canvas);
+
+        for car in &mut cars {
+            car.position.0 += 1;
+            car.car_draw(&mut canvas, car.distination.colorize());
+        }
+        canvas.set_draw_color(Color::BLACK);
         canvas.present();
-        ::std::thread::sleep(Duration::new(0, 16666666));
+        ::std::thread::sleep(Duration::new(0, 1000000000 / 60));
     }
 }
