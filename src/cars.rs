@@ -41,8 +41,8 @@ impl Cars {
             Cocar::BLUE => canvas.set_draw_color(Color::BLUE),
             _ => canvas.set_draw_color(Color::YELLOW),
         }
-        canvas.draw_rect(Rect::new(self.position.0, self.position.1, 60, 60));
-        canvas.fill_rect(Some(Rect::new(self.position.0, self.position.1, 60, 60)));
+        let _ = canvas.draw_rect(Rect::new(self.position.0, self.position.1, 60, 60));
+        let _ = canvas.fill_rect(Some(Rect::new(self.position.0, self.position.1, 60, 60)));
     }
 }
 
