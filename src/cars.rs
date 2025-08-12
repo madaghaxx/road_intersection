@@ -2,25 +2,25 @@ use sdl2::render::Canvas;
 use sdl2::pixels::Color;
 use sdl2::video::Window;
 use sdl2::rect::Rect;
-#[derive(Clone)]
+#[derive(Debug,Clone)]
 pub enum Direction {
     UP,
     LEFT,
     RIGHT,
     DOWN,
 }
-#[derive(Clone)]
+#[derive(Debug,Clone)]
 pub enum Distination {
     LEFT,
     RIGHT,
     STRAIGHT,
 }
 pub enum Cocar {
-    RED,
+    MAGENTA,
     BLUE,
     YELLOW,
 }
-#[derive(Clone)]
+#[derive(Debug,Clone)]
 pub struct Cars {
     pub position: (i32, i32),
     pub direction: Direction,
@@ -37,7 +37,7 @@ impl Cars {
     }
     pub fn car_draw(&self, canvas: &mut Canvas<Window>, color: Cocar) {
         match color {
-            Cocar::RED => canvas.set_draw_color(Color::RED),
+            Cocar::MAGENTA => canvas.set_draw_color(Color::MAGENTA),
             Cocar::BLUE => canvas.set_draw_color(Color::BLUE),
             _ => canvas.set_draw_color(Color::YELLOW),
         }
@@ -60,7 +60,7 @@ pub fn get_dis() -> Distination {
 impl Distination {
     pub fn colorize(&self) -> Cocar {
         match self {
-            Distination::LEFT => Cocar::RED,
+            Distination::LEFT => Cocar::MAGENTA,
             Distination::RIGHT => Cocar::BLUE,
             Distination::STRAIGHT => Cocar::YELLOW,
         }
