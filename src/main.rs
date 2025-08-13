@@ -5,27 +5,31 @@ use sdl2::pixels::Color;
 use sdl2::rect::Rect;
 use std::time::{Duration, Instant};
 
+// Declare the other files as modules, making their contents available.
 mod background;
 mod cars;
 mod traffic_light;
 
+// Bring the necessary structs and functions into the main scope.
 use background::*;
 use cars::*;
 use traffic_light::*;
 
-const VEHICLE_LENGTH: i32 = 50; 
+// Constants for simulation parameters.
+const VEHICLE_LENGTH: i32 = 50; // Using the smaller 50x50 size from cars.rs
 const SAFETY_GAP: i32 = 20;
 const CAR_SPEED: i32 = 2;
 const GREEN_TIME: Duration = Duration::from_secs(7);
 const CLEARANCE_TIME: Duration = Duration::from_secs(2);
 
+// Enum to manage the traffic light cycle states for individual lights.
 #[derive(Clone, Copy, PartialEq)]
 enum LightPhase {
-    NorthboundGreen, 
-    SouthboundGreen,
-    EastboundGreen,  
-    WestboundGreen,  
-    AllRed,          
+    NorthboundGreen, // Light 0 (from South)
+    SouthboundGreen, // Light 1 (from North)
+    EastboundGreen,  // Light 2 (from West)
+    WestboundGreen,  // Light 3 (from East)
+    AllRed,          // A transition phase where all lights are red
 }
 
 pub fn main() {
@@ -46,11 +50,17 @@ pub fn main() {
     let mut canvas = window.into_canvas().build().unwrap();
     let mut event_pump = sdl_context.event_pump().unwrap();
 
+    // --- Traffic Light Setup with CORRECTED POSITIONS ---
+    // Index mapping: 0:Northbound, 1:Southbound, 2:Eastbound, 3:Westbound
     let mut lights = vec![
-        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 + 61), 
-        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 - 100), 
-        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 + 61), 
-        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 - 100), 
+        // Correct position for Northbound traffic (from South)
+        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 + 61), // 0
+        // Correct position for Southbound traffic (from North)
+        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 - 100), // 1
+        // Correct position for Eastbound traffic (from West)
+        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 + 61), // 2
+        // Correct position for Westbound traffic (from East)
+        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 - 100), // 3
     ];
 
     let mut cars: Vec<Cars> = vec![];
@@ -144,7 +154,7 @@ pub fn main() {
             }
             LightPhase::AllRed => {
                 if elapsed >= CLEARANCE_TIME {
-                    current_phase = next_phase; 
+                    current_phase = next_phase;
                     next_phase = match current_phase {
                         LightPhase::NorthboundGreen => LightPhase::SouthboundGreen,
                         LightPhase::SouthboundGreen => LightPhase::EastboundGreen,
@@ -166,8 +176,6 @@ pub fn main() {
                 _ => false, 
             };
         }
-
-        // 2. Update Cars
         for i in 0..cars.len() {
             let mut can_move = true;
             let (car_pos, car_dir) = (cars[i].position, cars[i].direction.clone());
@@ -199,7 +207,7 @@ pub fn main() {
                             can_move = false;
                         }
                     },
-                    Direction::DOWN => { 
+                    Direction::DOWN => {
                         let stop_line = intersection.y();
                         if car.position.1 + VEHICLE_LENGTH >= stop_line && car.position.1 + VEHICLE_LENGTH < stop_line + CAR_SPEED * 2 && !lights[1].state {
                             can_move = false;
@@ -235,9 +243,10 @@ pub fn main() {
                 };
 
                 if should_turn {
+                    let original_direction = car.direction;
                     match car.distination {
                         Distination::LEFT => {
-                            car.direction = match car.direction {
+                            car.direction = match original_direction {
                                 Direction::UP => Direction::LEFT,
                                 Direction::DOWN => Direction::RIGHT,
                                 Direction::LEFT => Direction::DOWN,
@@ -245,7 +254,7 @@ pub fn main() {
                             };
                         },
                         Distination::RIGHT => {
-                            car.direction = match car.direction {
+                            car.direction = match original_direction {
                                 Direction::UP => Direction::RIGHT,
                                 Direction::DOWN => Direction::LEFT,
                                 Direction::LEFT => Direction::UP,
@@ -253,6 +262,25 @@ pub fn main() {
                             };
                         },
                         Distination::STRAIGHT => {}
+                    }
+
+                    if car.distination != Distination::STRAIGHT {
+                        match original_direction {
+                            Direction::UP | Direction::DOWN => {
+                                if car.direction == Direction::LEFT { 
+                                    car.position.1 = bg.window_height / 2 - VEHICLE_LENGTH + 5;
+                                } else if car.direction == Direction::RIGHT { 
+                                    car.position.1 = bg.window_height / 2 + 5;
+                                }
+                            }
+                            Direction::LEFT | Direction::RIGHT => {
+                                if car.direction == Direction::UP { 
+                                    car.position.0 = bg.window_width / 2 + 5;
+                                } else if car.direction == Direction::DOWN { 
+                                    car.position.0 = bg.window_width / 2 - VEHICLE_LENGTH + 5;
+                                }
+                            }
+                        }
                     }
                     car.is_turning = true;
                 }
@@ -273,7 +301,6 @@ pub fn main() {
             c.position.1 > -VEHICLE_LENGTH - 10 && c.position.1 < bg.window_height + 10
         });
 
-        // --- Drawing ---
         canvas.set_draw_color(Color::BLACK);
         canvas.clear();
         bg.draw(&mut canvas);

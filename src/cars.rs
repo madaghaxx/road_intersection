@@ -12,7 +12,7 @@ pub enum Direction {
     DOWN,
 }
 
-#[derive(Debug,Clone, Copy)]
+#[derive(Debug,Clone, Copy , PartialEq)]
 pub enum Distination {
     LEFT,
     RIGHT,
@@ -25,7 +25,7 @@ pub enum Cocar {
     YELLOW,
 }
 
-#[derive(Debug,Clone, Copy)]
+#[derive(Debug,Clone, Copy , PartialEq)] 
 pub struct Cars {
     pub position: (i32, i32),
     pub direction: Direction,
