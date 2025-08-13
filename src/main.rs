@@ -43,6 +43,8 @@ pub fn main() {
     lights.push(l4);
 
     let mut cars: Vec<Cars> = vec![];
+    // let mut trottle: (u128, u128, u128, u128, u128) = (0, 0, 0, 0, 0);
+
     'running: loop {
         for event in event_pump.poll_iter() {
             match event {
@@ -58,44 +60,52 @@ pub fn main() {
                     repeat: false,
                     ..
                 } => {
-                    let dis = get_dis();
-                    let up_car = Cars::new(
-                        (bg.window_width / 2, bg.window_height - 60),
+                    try_spawn_car(
+                        &mut cars,
                         Direction::UP,
-                        dis,
+                        (bg.window_width / 2, bg.window_height),
+                        80,
+                        &bg,
                     );
-                    cars.push(up_car);
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::DOWN),
                     repeat: false,
                     ..
                 } => {
-                    let dis = get_dis();
-                    let up_car = Cars::new((bg.window_width / 2 - 60, 0), Direction::DOWN, dis);
-                    cars.push(up_car);
+                    try_spawn_car(
+                        &mut cars,
+                        Direction::DOWN,
+                        (bg.window_width / 2 - 60, -60),
+                        20,
+                        &bg,
+                    );
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::RIGHT),
                     repeat: false,
                     ..
                 } => {
-                    let dis = get_dis();
-                    let up_car = Cars::new((0, bg.window_height / 2), Direction::RIGHT, dis);
-                    cars.push(up_car);
+                    try_spawn_car(
+                        &mut cars,
+                        Direction::RIGHT,
+                        (-60, bg.window_height / 2),
+                        20,
+                        &bg,
+                    );
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::LEFT),
                     repeat: false,
                     ..
                 } => {
-                    let dis = get_dis();
-                    let up_car = Cars::new(
-                        (bg.window_width - 60, bg.window_height / 2 - 60),
+                    try_spawn_car(
+                        &mut cars,
                         Direction::LEFT,
-                        dis,
+                        (bg.window_width, bg.window_height / 2 - 60),
+                        80,
+                        &bg,
                     );
-                    cars.push(up_car);
                 }
 
                 _ => {}
@@ -107,16 +117,16 @@ pub fn main() {
         for car in &mut cars {
             car.car_draw(&mut canvas, car.distination.colorize());
         }
+
         for c in &mut cars {
             match c.direction {
-                Direction::LEFT => c.position.0 -= 1,
-                Direction::RIGHT => c.position.0 += 1,
-                Direction::UP => c.position.1 -= 1,
-                Direction::DOWN => c.position.1 += 1,
+                Direction::LEFT => c.position.0 -= 3,
+                Direction::RIGHT => c.position.0 += 3,
+                Direction::UP => c.position.1 -= 3,
+                Direction::DOWN => c.position.1 += 3,
             }
         }
         for light in lights.iter_mut() {
-            // light.change_light();
             light.draw_light(&mut canvas);
         }
 
@@ -124,5 +134,30 @@ pub fn main() {
         canvas.present();
 
         ::std::thread::sleep(Duration::new(0, 1_000_000_000 / 60));
+    }
+}
+
+fn try_spawn_car(
+    cars: &mut Vec<Cars>,
+    direction: Direction,
+    spawn_position: (i32, i32),
+    spawn_distance: i32,
+    bg: &Scene,
+) {
+    let can_spawn = cars
+        .iter()
+        .rev()
+        .find(|c| c.direction == direction)
+        .map_or(true, |last_car| match direction {
+            Direction::UP => last_car.position.1 < bg.window_height - spawn_distance,
+            Direction::DOWN => last_car.position.1 > spawn_distance,
+            Direction::RIGHT => last_car.position.0 > spawn_distance,
+            Direction::LEFT => last_car.position.0 < bg.window_width - spawn_distance,
+        });
+
+    if can_spawn {
+        let dis = get_dis();
+        let new_car = Cars::new(spawn_position, direction, dis);
+        cars.push(new_car);
     }
 }

@@ -2,7 +2,7 @@ use sdl2::render::Canvas;
 use sdl2::pixels::Color;
 use sdl2::video::Window;
 use sdl2::rect::Rect;
-#[derive(Debug,Clone)]
+#[derive(Debug,Clone, PartialEq)]
 pub enum Direction {
     UP,
     LEFT,
