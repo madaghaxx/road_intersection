@@ -3,33 +3,29 @@ use sdl2::event::Event;
 use sdl2::keyboard::Keycode;
 use sdl2::pixels::Color;
 use sdl2::rect::Rect;
-use std::time::{Duration, Instant};
+use std::time::{ Duration, Instant };
 
-// Declare the other files as modules, making their contents available.
 mod background;
 mod cars;
 mod traffic_light;
 
-// Bring the necessary structs and functions into the main scope.
 use background::*;
 use cars::*;
 use traffic_light::*;
 
-// Constants for simulation parameters.
-const VEHICLE_LENGTH: i32 = 50; // Using the smaller 50x50 size from cars.rs
+const VEHICLE_LENGTH: i32 = 50; 
 const SAFETY_GAP: i32 = 20;
 const CAR_SPEED: i32 = 2;
 const GREEN_TIME: Duration = Duration::from_secs(7);
 const CLEARANCE_TIME: Duration = Duration::from_secs(2);
 
-// Enum to manage the traffic light cycle states for individual lights.
 #[derive(Clone, Copy, PartialEq)]
 enum LightPhase {
-    NorthboundGreen, // Light 0 (from South)
-    SouthboundGreen, // Light 1 (from North)
-    EastboundGreen,  // Light 2 (from West)
-    WestboundGreen,  // Light 3 (from East)
-    AllRed,          // A transition phase where all lights are red
+    NorthboundGreen, 
+    SouthboundGreen, 
+    EastboundGreen,
+    WestboundGreen, 
+    AllRed, 
 }
 
 pub fn main() {
@@ -38,11 +34,7 @@ pub fn main() {
 
     let bg = Scene::new(900, 700);
     let window = video_subsystem
-        .window(
-            "HIT THE ROAD JACK",
-            bg.window_width as u32,
-            bg.window_height as u32,
-        )
+        .window("HIT THE ROAD JACK", bg.window_width as u32, bg.window_height as u32)
         .position_centered()
         .build()
         .unwrap();
@@ -50,93 +42,65 @@ pub fn main() {
     let mut canvas = window.into_canvas().build().unwrap();
     let mut event_pump = sdl_context.event_pump().unwrap();
 
-    // --- Traffic Light Setup with CORRECTED POSITIONS ---
-    // Index mapping: 0:Northbound, 1:Southbound, 2:Eastbound, 3:Westbound
     let mut lights = vec![
-        // Correct position for Northbound traffic (from South)
-        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 + 61), // 0
-        // Correct position for Southbound traffic (from North)
-        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 - 100), // 1
-        // Correct position for Eastbound traffic (from West)
-        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 + 61), // 2
-        // Correct position for Westbound traffic (from East)
-        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 - 100), // 3
+        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 + 61), 
+        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 - 100),
+        TrafficLight::new(bg.window_width / 2 - 100, bg.window_height / 2 + 61),
+        TrafficLight::new(bg.window_width / 2 + 61, bg.window_height / 2 - 100)
     ];
 
     let mut cars: Vec<Cars> = vec![];
-    // --- New Traffic Light State Machine ---
     let mut current_phase = LightPhase::NorthboundGreen;
     let mut last_phase_change = Instant::now();
     let mut next_phase = LightPhase::SouthboundGreen;
 
     'running: loop {
-        // --- Event Handling ---
         for event in event_pump.poll_iter() {
             match event {
-                Event::Quit { .. }
-                | Event::KeyDown {
-                    keycode: Some(Keycode::Escape),
-                    ..
-                } => break 'running,
-                Event::KeyDown {
-                    keycode: Some(Keycode::Up),
-                    repeat: false,
-                    ..
-                } => {
+                Event::Quit { .. } | Event::KeyDown { keycode: Some(Keycode::Escape), .. } => {
+                    break 'running;
+                }
+                Event::KeyDown { keycode: Some(Keycode::Up), repeat: false, .. } => {
                     try_spawn_car(
                         &mut cars,
                         Direction::UP,
                         (bg.window_width / 2 + 5, bg.window_height),
-                        &bg,
+                        &bg
                     );
                 }
-                Event::KeyDown {
-                    keycode: Some(Keycode::Down),
-                    repeat: false,
-                    ..
-                } => {
+                Event::KeyDown { keycode: Some(Keycode::Down), repeat: false, .. } => {
                     try_spawn_car(
                         &mut cars,
                         Direction::DOWN,
-                        (bg.window_width / 2 - VEHICLE_LENGTH + 5, -VEHICLE_LENGTH),
-                        &bg,
+                        (bg.window_width / 2 - VEHICLE_LENGTH - 5, -VEHICLE_LENGTH),
+                        &bg
                     );
                 }
-                Event::KeyDown {
-                    keycode: Some(Keycode::Right),
-                    repeat: false,
-                    ..
-                } => {
+                Event::KeyDown { keycode: Some(Keycode::Right), repeat: false, .. } => {
                     try_spawn_car(
                         &mut cars,
                         Direction::RIGHT,
                         (-VEHICLE_LENGTH, bg.window_height / 2 + 5),
-                        &bg,
+                        &bg
                     );
                 }
-                Event::KeyDown {
-                    keycode: Some(Keycode::Left),
-                    repeat: false,
-                    ..
-                } => {
+                Event::KeyDown { keycode: Some(Keycode::Left), repeat: false, .. } => {
                     try_spawn_car(
                         &mut cars,
                         Direction::LEFT,
-                        (bg.window_width, bg.window_height / 2 - VEHICLE_LENGTH + 5),
-                        &bg,
+                        (bg.window_width, bg.window_height / 2 - VEHICLE_LENGTH - 5),
+                        &bg
                     );
                 }
-                Event::KeyDown {
-                    keycode: Some(Keycode::R),
-                    repeat: false,
-                    ..
-                } => {
+                Event::KeyDown { keycode: Some(Keycode::R), repeat: false, .. } => {
                     let random_direction = get_random_direction();
                     let spawn_pos = match random_direction {
                         Direction::UP => (bg.window_width / 2 + 5, bg.window_height),
-                        Direction::DOWN => (bg.window_width / 2 - VEHICLE_LENGTH + 5, -VEHICLE_LENGTH),
+                        Direction::DOWN =>
+                            (bg.window_width / 2 - VEHICLE_LENGTH + 5, -VEHICLE_LENGTH),
                         Direction::RIGHT => (-VEHICLE_LENGTH, bg.window_height / 2 + 5),
-                        Direction::LEFT => (bg.window_width, bg.window_height / 2 - VEHICLE_LENGTH + 5),
+                        Direction::LEFT =>
+                            (bg.window_width, bg.window_height / 2 - VEHICLE_LENGTH + 5),
                     };
                     try_spawn_car(&mut cars, random_direction, spawn_pos, &bg);
                 }
@@ -146,7 +110,10 @@ pub fn main() {
 
         let elapsed = last_phase_change.elapsed();
         match current_phase {
-            LightPhase::NorthboundGreen | LightPhase::SouthboundGreen | LightPhase::EastboundGreen | LightPhase::WestboundGreen => {
+            | LightPhase::NorthboundGreen
+            | LightPhase::SouthboundGreen
+            | LightPhase::EastboundGreen
+            | LightPhase::WestboundGreen => {
                 if elapsed >= GREEN_TIME {
                     current_phase = LightPhase::AllRed;
                     last_phase_change = Instant::now();
@@ -160,7 +127,7 @@ pub fn main() {
                         LightPhase::SouthboundGreen => LightPhase::EastboundGreen,
                         LightPhase::EastboundGreen => LightPhase::WestboundGreen,
                         LightPhase::WestboundGreen => LightPhase::NorthboundGreen,
-                        _ => LightPhase::NorthboundGreen, 
+                        _ => LightPhase::NorthboundGreen,
                     };
                     last_phase_change = Instant::now();
                 }
@@ -173,7 +140,7 @@ pub fn main() {
                 LightPhase::SouthboundGreen if i == 1 => true,
                 LightPhase::EastboundGreen if i == 2 => true,
                 LightPhase::WestboundGreen if i == 3 => true,
-                _ => false, 
+                _ => false,
             };
         }
         for i in 0..cars.len() {
@@ -181,53 +148,100 @@ pub fn main() {
             let (car_pos, car_dir) = (cars[i].position, cars[i].direction.clone());
 
             for j in 0..cars.len() {
-                if i == j { continue; }
+                if i == j {
+                    continue;
+                }
                 let other_car_pos = cars[j].position;
-                
+
                 let dist_x = (car_pos.0 - other_car_pos.0).abs();
                 let dist_y = (car_pos.1 - other_car_pos.1).abs();
 
                 match car_dir {
-                    Direction::UP if car_pos.0 == other_car_pos.0 && car_pos.1 > other_car_pos.1 && dist_y < VEHICLE_LENGTH + SAFETY_GAP => can_move = false,
-                    Direction::DOWN if car_pos.0 == other_car_pos.0 && car_pos.1 < other_car_pos.1 && dist_y < VEHICLE_LENGTH + SAFETY_GAP => can_move = false,
-                    Direction::LEFT if car_pos.1 == other_car_pos.1 && car_pos.0 > other_car_pos.0 && dist_x < VEHICLE_LENGTH + SAFETY_GAP => can_move = false,
-                    Direction::RIGHT if car_pos.1 == other_car_pos.1 && car_pos.0 < other_car_pos.0 && dist_x < VEHICLE_LENGTH + SAFETY_GAP => can_move = false,
+                    Direction::UP if
+                        car_pos.0 == other_car_pos.0 &&
+                        car_pos.1 > other_car_pos.1 &&
+                        dist_y < VEHICLE_LENGTH + SAFETY_GAP
+                    => {
+                        can_move = false;
+                    }
+                    Direction::DOWN if
+                        car_pos.0 == other_car_pos.0 &&
+                        car_pos.1 < other_car_pos.1 &&
+                        dist_y < VEHICLE_LENGTH + SAFETY_GAP
+                    => {
+                        can_move = false;
+                    }
+                    Direction::LEFT if
+                        car_pos.1 == other_car_pos.1 &&
+                        car_pos.0 > other_car_pos.0 &&
+                        dist_x < VEHICLE_LENGTH + SAFETY_GAP
+                    => {
+                        can_move = false;
+                    }
+                    Direction::RIGHT if
+                        car_pos.1 == other_car_pos.1 &&
+                        car_pos.0 < other_car_pos.0 &&
+                        dist_x < VEHICLE_LENGTH + SAFETY_GAP
+                    => {
+                        can_move = false;
+                    }
                     _ => {}
                 }
             }
-            
+
             let car = &mut cars[i];
-            let intersection = Rect::new(bg.window_width / 2 - 60, bg.window_height / 2 - 60, 120, 120);
+            let intersection = Rect::new(
+                bg.window_width / 2 - 60,
+                bg.window_height / 2 - 60,
+                120,
+                120
+            );
 
             if !car.is_turning {
                 match car.direction {
-                    Direction::UP => { 
+                    Direction::UP => {
                         let stop_line = intersection.bottom();
-                        if car.position.1 <= stop_line && car.position.1 > stop_line - CAR_SPEED * 2 && !lights[0].state {
+                        if
+                            car.position.1 <= stop_line &&
+                            car.position.1 > stop_line - CAR_SPEED * 2 &&
+                            !lights[0].state
+                        {
                             can_move = false;
                         }
-                    },
+                    }
                     Direction::DOWN => {
                         let stop_line = intersection.y();
-                        if car.position.1 + VEHICLE_LENGTH >= stop_line && car.position.1 + VEHICLE_LENGTH < stop_line + CAR_SPEED * 2 && !lights[1].state {
+                        if
+                            car.position.1 + VEHICLE_LENGTH >= stop_line &&
+                            car.position.1 + VEHICLE_LENGTH < stop_line + CAR_SPEED * 2 &&
+                            !lights[1].state
+                        {
                             can_move = false;
                         }
-                    },
-                    Direction::LEFT => { 
+                    }
+                    Direction::LEFT => {
                         let stop_line = intersection.right();
-                        if car.position.0 <= stop_line && car.position.0 > stop_line - CAR_SPEED * 2 && !lights[3].state {
+                        if
+                            car.position.0 <= stop_line &&
+                            car.position.0 > stop_line - CAR_SPEED * 2 &&
+                            !lights[3].state
+                        {
                             can_move = false;
                         }
-                    },
-                    Direction::RIGHT => { 
+                    }
+                    Direction::RIGHT => {
                         let stop_line = intersection.x();
-                        if car.position.0 + VEHICLE_LENGTH >= stop_line && car.position.0 + VEHICLE_LENGTH < stop_line + CAR_SPEED * 2 && !lights[2].state {
+                        if
+                            car.position.0 + VEHICLE_LENGTH >= stop_line &&
+                            car.position.0 + VEHICLE_LENGTH < stop_line + CAR_SPEED * 2 &&
+                            !lights[2].state
+                        {
                             can_move = false;
                         }
                     }
                 }
             }
-            
+
             if !car.is_turning {
                 let center_x = bg.window_width / 2;
                 let center_y = bg.window_height / 2;
@@ -252,7 +266,7 @@ pub fn main() {
                                 Direction::LEFT => Direction::DOWN,
                                 Direction::RIGHT => Direction::UP,
                             };
-                        },
+                        }
                         Distination::RIGHT => {
                             car.direction = match original_direction {
                                 Direction::UP => Direction::RIGHT,
@@ -260,23 +274,23 @@ pub fn main() {
                                 Direction::LEFT => Direction::UP,
                                 Direction::RIGHT => Direction::DOWN,
                             };
-                        },
+                        }
                         Distination::STRAIGHT => {}
                     }
 
                     if car.distination != Distination::STRAIGHT {
                         match original_direction {
                             Direction::UP | Direction::DOWN => {
-                                if car.direction == Direction::LEFT { 
+                                if car.direction == Direction::LEFT {
                                     car.position.1 = bg.window_height / 2 - VEHICLE_LENGTH + 5;
-                                } else if car.direction == Direction::RIGHT { 
+                                } else if car.direction == Direction::RIGHT {
                                     car.position.1 = bg.window_height / 2 + 5;
                                 }
                             }
                             Direction::LEFT | Direction::RIGHT => {
-                                if car.direction == Direction::UP { 
+                                if car.direction == Direction::UP {
                                     car.position.0 = bg.window_width / 2 + 5;
-                                } else if car.direction == Direction::DOWN { 
+                                } else if car.direction == Direction::DOWN {
                                     car.position.0 = bg.window_width / 2 - VEHICLE_LENGTH + 5;
                                 }
                             }
@@ -288,17 +302,27 @@ pub fn main() {
 
             if can_move {
                 match car.direction {
-                    Direction::LEFT => car.position.0 -= CAR_SPEED,
-                    Direction::RIGHT => car.position.0 += CAR_SPEED,
-                    Direction::UP => car.position.1 -= CAR_SPEED,
-                    Direction::DOWN => car.position.1 += CAR_SPEED,
+                    Direction::LEFT => {
+                        car.position.0 -= CAR_SPEED;
+                    }
+                    Direction::RIGHT => {
+                        car.position.0 += CAR_SPEED;
+                    }
+                    Direction::UP => {
+                        car.position.1 -= CAR_SPEED;
+                    }
+                    Direction::DOWN => {
+                        car.position.1 += CAR_SPEED;
+                    }
                 }
             }
         }
-        
+
         cars.retain(|c| {
-            c.position.0 > -VEHICLE_LENGTH - 10 && c.position.0 < bg.window_width + 10 &&
-            c.position.1 > -VEHICLE_LENGTH - 10 && c.position.1 < bg.window_height + 10
+            c.position.0 > -VEHICLE_LENGTH - 10 &&
+                c.position.0 < bg.window_width + 10 &&
+                c.position.1 > -VEHICLE_LENGTH - 10 &&
+                c.position.1 < bg.window_height + 10
         });
 
         canvas.set_draw_color(Color::BLACK);
@@ -322,7 +346,7 @@ fn try_spawn_car(
     cars: &mut Vec<Cars>,
     direction: Direction,
     spawn_position: (i32, i32),
-    bg: &Scene,
+    bg: &Scene
 ) {
     let can_spawn = cars
         .iter()
@@ -330,10 +354,12 @@ fn try_spawn_car(
         .last()
         .map_or(true, |last_car| {
             match direction {
-                Direction::UP => last_car.position.1 < bg.window_height - VEHICLE_LENGTH - SAFETY_GAP,
+                Direction::UP =>
+                    last_car.position.1 < bg.window_height - VEHICLE_LENGTH - SAFETY_GAP,
                 Direction::DOWN => last_car.position.1 > -VEHICLE_LENGTH + SAFETY_GAP,
                 Direction::RIGHT => last_car.position.0 > -VEHICLE_LENGTH + SAFETY_GAP,
-                Direction::LEFT => last_car.position.0 < bg.window_width - VEHICLE_LENGTH - SAFETY_GAP,
+                Direction::LEFT =>
+                    last_car.position.0 < bg.window_width - VEHICLE_LENGTH - SAFETY_GAP,
             }
         });
 
